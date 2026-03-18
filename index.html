@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COLAB PUZZLE | Rompecabezas Multijugador</title>
+  <meta name="description" content="Juego de rompecabezas colaborativo multijugador en tiempo real. Coordiná piezas con otros jugadores para armar la imagen." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <!-- ===== LOBBY SCREEN ===== -->
+  <div id="lobby-screen" class="screen active">
+    <div class="lobby-container">
+      <div class="lobby-header">
+        <div class="logo-icon">🧩</div>
+        <h1>COLAB PUZZLE</h1>
+      </div>
+
+      <!-- Tab switcher -->
+      <div class="tab-switcher">
+        <button class="tab-btn active" data-tab="create" id="tab-create">Crear Partida</button>
+        <button class="tab-btn" data-tab="join" id="tab-join">Unirse</button>
+      </div>
+      
+      <button class="btn-ranking" id="btn-show-ranking">🏆 Ver Ranking</button>
+
+      <!-- Create game form -->
+      <div class="tab-content active" id="panel-create">
+        <div class="form-group">
+          <label for="create-name">Tu nombre</label>
+          <input type="text" id="create-name" placeholder="Ingresá tu nombre..." maxlength="20" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label>Modo de Juego</label>
+          <div class="grid-size-selector">
+            <button class="mode-btn active" data-mode="colaborativo">🤝 Colaborativo</button>
+            <button class="mode-btn" data-mode="duelo">⚔️ Duelo de Equipos</button>
+          </div>
+          <p class="diff-hint" id="mode-hint">Todos cooperan en el mismo tablero</p>
+        </div>
+        <div class="form-group">
+          <label>Tamaño de la grilla</label>
+          <div class="grid-size-selector">
+            <button class="grid-btn" data-rows="3" data-cols="3">3×3</button>
+            <button class="grid-btn active" data-rows="4" data-cols="4">4×4</button>
+            <button class="grid-btn" data-rows="5" data-cols="5">5×5</button>
+            <button class="grid-btn" data-rows="4" data-cols="6">4×6</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Imagen del puzzle</label>
+          <div class="image-selector" id="image-selector">
+            <button class="img-btn active" data-index="0">
+              <img src="/images/puzzle1.png" alt="Messi" />
+              <span>Messi</span>
+            </button>
+            <button class="img-btn" data-index="1">
+              <img src="/images/puzzle2.png" alt="Obelisco" />
+              <span>Obelisco</span>
+            </button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Dificultad</label>
+          <div class="grid-size-selector">
+            <button class="diff-btn active" data-diff="facil">🟢 Fácil</button>
+            <button class="diff-btn" data-diff="media">🟡 Media</button>
+            <button class="diff-btn" data-diff="dificil">🔴 Difícil</button>
+          </div>
+          <p class="diff-hint" id="diff-hint">Se muestra la imagen antes de empezar</p>
+        </div>
+        <button class="btn-primary" id="btn-create-game" disabled>
+          <span class="btn-icon">🚀</span> Crear Partida
+        </button>
+      </div>
+
+      <!-- Join game form -->
+      <div class="tab-content" id="panel-join">
+        <div class="form-group">
+          <label for="join-name">Tu nombre</label>
+          <input type="text" id="join-name" placeholder="Ingresá tu nombre..." maxlength="20" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label for="join-code">Código de partida</label>
+          <input type="text" id="join-code" placeholder="Ej: ABC123" maxlength="6" autocomplete="off" style="text-transform: uppercase;" />
+        </div>
+        <button class="btn-primary" id="btn-join-game" disabled>
+          <span class="btn-icon">🎯</span> Unirse
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== WAITING ROOM ===== -->
+  <div id="waiting-screen" class="screen">
+    <div class="waiting-container">
+      <h2>Sala de Espera</h2>
+      <div class="game-code-display">
+        <span class="label">Código de partida:</span>
+        <span class="code" id="display-game-code">------</span>
+        <button class="btn-copy" id="btn-copy-code" title="Copiar código">📋</button>
+      </div>
+      <div class="players-layout" id="players-layout">
+        <!-- Replaced dynamically by JS based on mode -->
+        <div class="players-list" id="players-list"></div>
+      </div>
+      <button class="btn-primary" id="btn-start-game" disabled>
+        <span class="btn-icon">▶️</span> Iniciar Partida
+      </button>
+      <p class="waiting-hint" id="waiting-hint">Esperando jugadores... (mínimo 1)</p>
+    </div>
+  </div>
+
+  <!-- ===== IMAGE PREVIEW OVERLAY ===== -->
+  <div id="preview-screen" class="screen">
+    <div class="preview-container">
+      <h2 id="preview-title">Memoricen la imagen...</h2>
+      <div class="preview-timer" id="preview-timer"></div>
+      <div class="preview-image" id="preview-image"></div>
+      <div class="preview-ready" id="preview-ready-section">
+        <p class="preview-ready-text" id="preview-ready-text">Esperando que todos estén listos...</p>
+        <button class="btn-primary" id="btn-ready">
+          <span class="btn-icon">✅</span> ¡Listo!
+        </button>
+        <div class="ready-players" id="ready-players"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== GAME SCREEN ===== -->
+  <div id="game-screen" class="screen">
+    <!-- Top bar -->
+    <div class="game-header">
+      <div class="header-left">
+        <div class="logo-small">🧩</div>
+        <div class="game-title">COLAB PUZZLE</div>
+      </div>
+      <div class="header-center">
+        <div class="game-info" id="game-info-badge">Partida: ------ | Piezas: 0/0</div>
+        <div class="game-timer" id="game-timer">00:00</div>
+      </div>
+      <div class="header-right">
+        <div class="player-badge" id="player-badge">Jugador</div>
+        <button class="btn-exit" id="btn-exit-game" title="Salir de la partida">🚪 Salir</button>
+      </div>
+    </div>
+
+    <!-- Main game layout -->
+    <main class="game-layout">
+      <!-- CENTER: Canvas / Lienzo -->
+      <section class="zone zone-canvas" id="zone-canvas">
+        <div class="zone-header">
+          <h3>🖼️ Lienzo</h3>
+          <span class="zone-hint">Arrastrá piezas aquí para armar la imagen</span>
+        </div>
+        <div class="canvas-grid" id="canvas-grid">
+          <!-- Grid cells will be generated dynamically -->
+        </div>
+      </section>
+
+      <!-- RIGHT: Neutral Zone -->
+      <aside class="zone zone-neutral" id="zone-neutral">
+        <div class="zone-header">
+          <h3>🌐 Zona Neutral</h3>
+          <span class="zone-count" id="neutral-count">0 piezas</span>
+        </div>
+        <div class="neutral-pieces" id="neutral-pieces">
+          <!-- Neutral pieces rendered here -->
+        </div>
+      </aside>
+    </main>
+
+    <!-- BOTTOM: Private Tray -->
+    <footer class="zone zone-private" id="zone-private">
+      <div class="zone-header">
+        <h3>🔒 Tu Bandeja</h3>
+        <span class="zone-count" id="private-count">0 piezas</span>
+      </div>
+      <div class="private-pieces" id="private-pieces">
+        <!-- Private pieces rendered here -->
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===== VICTORY MODAL ===== -->
+  <div class="modal-overlay" id="victory-modal">
+    <div class="modal-content victory-modal">
+      <div class="victory-confetti" id="confetti-container"></div>
+      <div class="victory-icon">🎉</div>
+      <h2 id="victory-title">¡Victoria!</h2>
+      <p class="victory-text" id="victory-desc">Han completado el rompecabezas</p>
+      <p class="victory-time text-accent" id="victory-time" style="font-size: 20px; font-weight: 800; margin-bottom: 20px;"></p>
+      <div class="victory-image" id="victory-image"></div>
+      <button class="btn-primary" onclick="location.reload()">Jugar de nuevo</button>
+    </div>
+  </div>
+
+  <!-- ===== LEADERBOARD MODAL ===== -->
+  <div id="leaderboard-modal" class="modal-overlay">
+    <div class="modal-content leaderboard-modal">
+      <button class="btn-close" id="btn-close-ranking">&times;</button>
+      <h2>🏆 Ranking CMD</h2>
+      
+      <div class="tab-switcher alt-tabs" id="ranking-tabs">
+        <button class="tab-btn active" data-period="day">Del Día</button>
+        <button class="tab-btn" data-period="week">Semana</button>
+        <button class="tab-btn" data-period="month">Mes</button>
+      </div>
+
+      <div class="ranking-table-container">
+        <table class="ranking-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Jugador / Equipo</th>
+              <th>Tiempo</th>
+              <th>Grid</th>
+            </tr>
+          </thead>
+          <tbody id="ranking-body">
+            <tr><td colspan="4">Cargando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ERROR TOAST ===== -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
